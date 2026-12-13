@@ -28,4 +28,5 @@ Run the unit tests with `python3 -m unittest discover -s tests`.
 
 The Windows installer is built from `golden_antimalvare.py` with PyInstaller
 and Inno Setup by the `Build Windows installer` GitHub Actions workflow. The
-workflow publishes `GoldenAntiMalvare2KSetup.exe` as a downloadable artifact.
+workflow publishes `GoldenAntiMalvare2KSetup.exe` as a downloadable artifact;
+the current installer is also stored in the repository root.
