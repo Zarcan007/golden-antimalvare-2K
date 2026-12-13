@@ -26,6 +26,6 @@ Run the unit tests with `python3 -m unittest discover -s tests`.
 
 ## Windows
 
-The repository includes a historical Windows installer, but its source and
-build configuration are not available here. It is not updated by the Linux
-0.6.0 release.
+The Windows installer is built from `golden_antimalvare.py` with PyInstaller
+and Inno Setup by the `Build Windows installer` GitHub Actions workflow. The
+workflow publishes `GoldenAntiMalvare2KSetup.exe` as a downloadable artifact.
