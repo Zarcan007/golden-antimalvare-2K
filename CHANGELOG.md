@@ -6,8 +6,6 @@
   detections.
 - Limit recursive archive inspection to two nested levels while preserving the
   existing per-archive file-count and uncompressed-member size limits.
-- Rebuild the Windows installer from the current source with PyInstaller and
-  Inno Setup, replacing the historical installer binary.
 
 ## 0.5.0
 
