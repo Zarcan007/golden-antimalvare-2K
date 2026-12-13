@@ -1,6 +1,8 @@
+import io
 import sys
 import types
 import unittest
+import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -59,6 +61,37 @@ class SignatureDatabaseTests(unittest.TestCase):
         raw_hex = "41" * (scanner.MAX_BYTE_SIGNATURE_SIZE + 1)
         with self.assertRaisesRegex(ValueError, "4096-byte limit"):
             scanner.parse_signature_db({"byte_signatures": [{"hex": raw_hex}]})
+
+
+class NestedArchiveTests(unittest.TestCase):
+    @staticmethod
+    def make_zip(filename, content):
+        stream = io.BytesIO()
+        with zipfile.ZipFile(stream, "w", zipfile.ZIP_DEFLATED) as archive:
+            archive.writestr(filename, content)
+        return stream.getvalue()
+
+    def test_scans_signatures_in_nested_zip_members(self):
+        nested = self.make_zip("eicar.txt", scanner.EICAR)
+        outer = self.make_zip("inner.zip", nested)
+        with TemporaryDirectory() as directory:
+            archive = Path(directory) / "outer.zip"
+            archive.write_bytes(outer)
+            result = scanner.scan_file(archive)
+
+        self.assertEqual(result[4], "high")
+        self.assertIn("inner.zip!eicar.txt", result[2])
+
+    def test_stops_at_configured_nested_archive_depth(self):
+        content = self.make_zip("eicar.txt", scanner.EICAR)
+        for index in range(scanner.MAX_ARCHIVE_DEPTH + 1):
+            content = self.make_zip(f"level-{index}.zip", content)
+        with TemporaryDirectory() as directory:
+            archive = Path(directory) / "outer.zip"
+            archive.write_bytes(content)
+            result = scanner.scan_file(archive)
+
+        self.assertEqual(result[4], "unknown")
 
 
 if __name__ == "__main__":
