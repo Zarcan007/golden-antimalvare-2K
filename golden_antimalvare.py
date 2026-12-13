@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 import queue
@@ -25,7 +24,7 @@ else:
     pystray = None
 
 APP = "Golden AntiMalvare 2K"
-APP_VERSION = "0.6.0"
+APP_VERSION = "0.5.0"
 GOLD, BG, PANEL, TEXT, MUTED, RED, GREEN = "#d7ad48", "#101113", "#191a1d", "#f0e8d2", "#aaa38f", "#ff6565", "#91d7a1"
 CONFIG = Path(os.environ.get("APPDATA", Path.home()) if os.name == "nt" else os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / ("GoldenAntiMalvare2K" if os.name == "nt" else "golden-antimalvare-2k")
 DB_FILE = CONFIG / "signatures.json"
@@ -39,7 +38,6 @@ SUSPICIOUS_COMBOS = [
 ]
 MAX_ARCHIVE_MEMBER = 64 * 1024 * 1024
 MAX_ARCHIVE_FILES = 2000
-MAX_ARCHIVE_DEPTH = 2
 MAX_HASH_ENTRIES = 100000
 MAX_BYTE_SIGNATURES = 10000
 MAX_BYTE_SIGNATURE_SIZE = 4096
@@ -96,33 +94,6 @@ def _scan_bytes(data: bytes, rules):
     return ("unknown", "No local signature match; this is not proof of safety")
 
 
-def _scan_archive(source, rules, depth=0, parent=""):
-    if depth > MAX_ARCHIVE_DEPTH:
-        return None
-    try:
-        with zipfile.ZipFile(source) as archive:
-            for index, item in enumerate(archive.infolist()):
-                if index >= MAX_ARCHIVE_FILES:
-                    break
-                if item.is_dir() or item.file_size > MAX_ARCHIVE_MEMBER:
-                    continue
-                with archive.open(item) as member:
-                    data = member.read(MAX_ARCHIVE_MEMBER + 1)
-                if len(data) > MAX_ARCHIVE_MEMBER:
-                    continue
-                name = f"{parent}!{item.filename}" if parent else item.filename
-                verdict = _scan_bytes(data, rules)
-                if verdict[0] in {"high", "medium"}:
-                    return verdict[0], f"Archive member {name}: {verdict[1]}"
-                if depth < MAX_ARCHIVE_DEPTH and zipfile.is_zipfile(io.BytesIO(data)):
-                    verdict = _scan_archive(io.BytesIO(data), rules, depth + 1, name)
-                    if verdict:
-                        return verdict
-    except (OSError, zipfile.BadZipFile, RuntimeError):
-        pass
-    return None
-
-
 def scan_file(path: Path, depth=0):
     try:
         rules = load_db()
@@ -150,8 +121,20 @@ def scan_file(path: Path, depth=0):
             for name, combo in SUSPICIOUS_COMBOS:
                 if all(bit in lower for bit in combo):
                     matched = ("medium", "Suspicious behavior pattern: " + name); break
-        if not matched and path.suffix.lower() == ".zip":
-            matched = _scan_archive(path, rules, depth)
+        if not matched and path.suffix.lower() == ".zip" and depth < 2:
+            try:
+                with zipfile.ZipFile(path) as zf:
+                    for i, item in enumerate(zf.infolist()):
+                        if i >= MAX_ARCHIVE_FILES: break
+                        if item.is_dir() or item.file_size > MAX_ARCHIVE_MEMBER: continue
+                        with zf.open(item) as member:
+                            data = member.read(MAX_ARCHIVE_MEMBER + 1)
+                        if len(data) <= MAX_ARCHIVE_MEMBER:
+                            verdict = _scan_bytes(data, rules)
+                            if verdict[0] in {"high", "medium"}:
+                                matched = (verdict[0], f"Archive member {item.filename}: {verdict[1]}"); break
+            except (OSError, zipfile.BadZipFile, RuntimeError):
+                pass
         if matched:
             level, detail = matched
             return (path, digest, detail, "Known signature" if level == "high" else "Suspicious", level)

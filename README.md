@@ -12,7 +12,7 @@ antivirus product.
 Install the Debian package with:
 
 ```sh
-sudo apt install ./golden-antimalvare-2k_0.6.0_all.deb
+sudo apt install ./golden-antimalvare-2k_0.5.0_all.deb
 ```
 
 The package requires Python 3, Tkinter, and `watchdog`. To rebuild it from the
@@ -28,4 +28,4 @@ Run the unit tests with `python3 -m unittest discover -s tests`.
 
 The repository includes a historical Windows installer, but its source and
 build configuration are not available here. It is not updated by the Linux
-0.6.0 release.
+0.5.0 release.

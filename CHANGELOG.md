@@ -1,12 +1,5 @@
 # Changelog
 
-## 0.6.0
-
-- Scan ZIP archives nested inside ZIP members, including the member path in
-  detections.
-- Limit recursive archive inspection to two nested levels while preserving the
-  existing per-archive file-count and uncompressed-member size limits.
-
 ## 0.5.0
 
 - Validate imported signature databases before saving them, including SHA-256
