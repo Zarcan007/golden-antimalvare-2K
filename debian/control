@@ -1,12 +1,10 @@
-Package: neon-antimalvare-2k
+Package: golden-antimalvare-2k
 Version: @VERSION@
 Section: utils
 Priority: optional
 Architecture: all
 Depends: python3, python3-tk, python3-watchdog
-Maintainer: Neon Antimalvare 2K
+Maintainer: Golden AntiMalvare 2K
 Description: Independent local signature scanner MVP
- Scans files using Neon local SHA-256 and byte signature engine.
+ Scans files using Golden's local SHA-256 and byte signature engine.
  The included signature set is small and does not provide broad protection.
-Replaces: golden-antimalvare-2k
-Breaks: golden-antimalvare-2k

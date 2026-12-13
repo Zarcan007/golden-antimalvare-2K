@@ -1,4 +1,4 @@
-"""Neon Antimalvare 2K: independent local signature scanner MVP."""
+"""Golden AntiMalvare 2K: independent local signature scanner MVP."""
 from __future__ import annotations
 
 import hashlib
@@ -24,12 +24,10 @@ if os.name == "nt":
 else:
     pystray = None
 
-APP = "Neon Antimalvare 2K"
-APP_VERSION = "0.7.0"
+APP = "Golden AntiMalvare 2K"
+APP_VERSION = "0.6.0"
 GOLD, BG, PANEL, TEXT, MUTED, RED, GREEN = "#d7ad48", "#101113", "#191a1d", "#f0e8d2", "#aaa38f", "#ff6565", "#91d7a1"
-CONFIG_ROOT = Path(os.environ.get("APPDATA", Path.home()) if os.name == "nt" else os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
-CONFIG = CONFIG_ROOT / ("NeonAntiMalvare2K" if os.name == "nt" else "neon-antimalvare-2k")
-LEGACY_CONFIG = CONFIG_ROOT / ("GoldenAntiMalvare2K" if os.name == "nt" else "golden-antimalvare-2k")
+CONFIG = Path(os.environ.get("APPDATA", Path.home()) if os.name == "nt" else os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / ("GoldenAntiMalvare2K" if os.name == "nt" else "golden-antimalvare-2k")
 DB_FILE = CONFIG / "signatures.json"
 QUARANTINE = CONFIG / "Quarantine"
 EICAR = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
@@ -45,12 +43,6 @@ MAX_ARCHIVE_DEPTH = 2
 MAX_HASH_ENTRIES = 100000
 MAX_BYTE_SIGNATURES = 10000
 MAX_BYTE_SIGNATURE_SIZE = 4096
-
-
-def migrate_config():
-    if LEGACY_CONFIG.exists() and not CONFIG.exists():
-        CONFIG.parent.mkdir(parents=True, exist_ok=True)
-        shutil.move(str(LEGACY_CONFIG), str(CONFIG))
 
 
 def parse_signature_db(obj):
@@ -184,7 +176,6 @@ def walk_files(root: Path):
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
-        migrate_config()
         CONFIG.mkdir(parents=True, exist_ok=True)
         if not DB_FILE.exists():
             DB_FILE.write_text(json.dumps({"version": 1, "sha256": {}, "byte_signatures": []}, indent=2), encoding="utf-8")
@@ -333,7 +324,7 @@ class App(tk.Tk):
         self.withdraw()
         if self.tray_icon is None:
             menu = pystray.Menu(
-                pystray.MenuItem("Neon Antimalvare 2K'yi aç", self._tray_show, default=True),
+                pystray.MenuItem("Golden AntiMalvare 2K'yi aç", self._tray_show, default=True),
                 pystray.MenuItem("Uygulamadan çık", self._tray_exit),
             )
             self.tray_icon = pystray.Icon(APP, self._make_tray_image(), APP, menu)

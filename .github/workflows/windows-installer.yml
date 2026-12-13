@@ -5,7 +5,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "neon_antimalvare.py"
+      - "golden_antimalvare.py"
       - "windows-installer.iss"
       - ".github/workflows/windows-installer.yml"
 
@@ -25,16 +25,16 @@ jobs:
       - name: Build Windows application
         run: >-
           pyinstaller --noconfirm --clean --onefile --windowed
-          --name neon-antimalvare-2k
+          --name golden-antimalvare-2k
           --hidden-import pystray._win32
           --collect-all pystray --collect-all watchdog --collect-all PIL
-          neon_antimalvare.py
+          golden_antimalvare.py
       - name: Install Inno Setup
         run: choco install innosetup --yes --no-progress
       - name: Build installer
         run: '& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" windows-installer.iss'
       - uses: actions/upload-artifact@v4
         with:
-          name: NeonAntimalvare2KSetup
-          path: dist/NeonAntimalvare2KSetup.exe
+          name: GoldenAntiMalvare2KSetup
+          path: dist/GoldenAntiMalvare2KSetup.exe
           if-no-files-found: error

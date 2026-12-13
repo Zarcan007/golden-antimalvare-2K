@@ -1,3 +1,3 @@
 #!/usr/bin/python3
 import runpy
-runpy.run_path('/usr/share/neon-antimalvare-2k/neon_antimalvare.py', run_name='__main__')
+runpy.run_path('/usr/share/golden-antimalvare-2k/golden_antimalvare.py', run_name='__main__')

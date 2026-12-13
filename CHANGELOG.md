@@ -1,13 +1,5 @@
 # Changelog
 
-## 0.7.0
-
-- Rename the application to Neon Antimalvare 2K across the user interface,
-  desktop entry, Linux package, Windows installer, and documentation.
-- Migrate existing Golden Antimalvare settings and signatures to the new
-  configuration directory on first launch.
-- Rebuild distribution packages under the new product name.
-
 ## 0.6.0
 
 - Scan ZIP archives nested inside ZIP members, including the member path in
