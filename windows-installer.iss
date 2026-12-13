@@ -1,15 +1,15 @@
-#define MyAppName "Golden AntiMalvare 2K"
-#define MyAppVersion "0.6.0"
-#define MyAppExeName "golden-antimalvare-2k.exe"
+#define MyAppName "Neon Antimalvare 2K"
+#define MyAppVersion "0.7.0"
+#define MyAppExeName "neon-antimalvare-2k.exe"
 
 [Setup]
 AppId={{E5CCB444-154E-4C71-8928-DF202B640972}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-DefaultDirName={autopf}\Golden AntiMalvare 2K
+DefaultDirName={autopf}\Neon Antimalvare 2K
 DefaultGroupName={#MyAppName}
 OutputDir=dist
-OutputBaseFilename=GoldenAntiMalvare2KSetup
+OutputBaseFilename=NeonAntimalvare2KSetup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern

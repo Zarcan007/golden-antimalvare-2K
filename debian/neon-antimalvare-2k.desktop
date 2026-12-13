@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Golden AntiMalvare 2K
+Name=Neon Antimalvare 2K
 Comment=Scan files using local signatures
-Exec=golden-antimalvare-2k
+Exec=neon-antimalvare-2k
 Terminal=false
 Categories=System;Security;

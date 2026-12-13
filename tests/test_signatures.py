@@ -20,7 +20,7 @@ sys.modules.setdefault("watchdog.events", events)
 sys.modules.setdefault("watchdog.observers", observers)
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import golden_antimalvare as scanner
+import neon_antimalvare as scanner
 
 
 class SignatureDatabaseTests(unittest.TestCase):
@@ -92,6 +92,21 @@ class NestedArchiveTests(unittest.TestCase):
             result = scanner.scan_file(archive)
 
         self.assertEqual(result[4], "unknown")
+
+
+class ConfigMigrationTests(unittest.TestCase):
+    def test_moves_existing_settings_to_the_new_product_directory(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            legacy = root / "GoldenAntiMalvare2K"
+            target = root / "NeonAntiMalvare2K"
+            legacy.mkdir()
+            (legacy / "signatures.json").write_text("{}", encoding="utf-8")
+            with patch.object(scanner, "LEGACY_CONFIG", legacy), patch.object(scanner, "CONFIG", target):
+                scanner.migrate_config()
+
+            self.assertFalse(legacy.exists())
+            self.assertEqual((target / "signatures.json").read_text(encoding="utf-8"), "{}")
 
 
 if __name__ == "__main__":
