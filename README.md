@@ -41,13 +41,16 @@ platform-specific update is available.
 
 ## Platform builds
 
-The v0.8.0 Linux package and macOS app monitor Windows compatibility-layer
-download folders, including Wine, Bottles, CrossOver, Whisky, and Steam Proton
-prefixes. The Windows installer remains at v0.7.0.
+The v0.8.0 Windows and Linux builds and macOS app monitor Windows
+compatibility-layer download folders, including Wine, Bottles, CrossOver,
+Whisky, and Steam Proton prefixes. The Windows update is a version refresh;
+no Windows-specific features were added.
 
 The `Build macOS app` GitHub Actions workflow creates the macOS DMG. Open the
 DMG and drag the app into Applications. The app is not signed or notarized, so
 macOS may require opening it via Finder's context menu the first time.
+The current Intel DMG, `GoldenAntiMalvare2K-macOS.dmg`, is stored in the
+repository root. Apple Silicon Macs need Rosetta to run this Intel build.
 
 On macOS, closing the window hides it while folder monitoring continues in the
 background. Click the app in the Dock to reopen its window; choose **Quit**

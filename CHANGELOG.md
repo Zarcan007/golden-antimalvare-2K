@@ -9,8 +9,8 @@
   and selecting Quit exits it cleanly.
 - Monitor Downloads folders in common Wine, Bottles, CrossOver, Whisky, and
   Steam Proton prefixes on macOS and Linux; quick scans include these folders.
-- Rebuild the Linux Debian package with the compatibility-layer scanning
-  support; the Windows installer remains at v0.7.0.
+- Rebuild the Linux Debian package and Windows installer for v0.8.0. The
+  Windows update only refreshes the displayed/package version.
 
 ## 0.7.0
 

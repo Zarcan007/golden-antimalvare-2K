@@ -1,5 +1,5 @@
 #define MyAppName "Golden AntiMalvare 2K"
-#define MyAppVersion "0.7.0"
+#define MyAppVersion "0.8.0"
 #define MyAppExeName "golden-antimalvare-2k.exe"
 
 [Setup]
