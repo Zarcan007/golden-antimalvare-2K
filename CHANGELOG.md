@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0
+
+- Check GitHub's latest stable release automatically at startup or on demand.
+- Download platform-matched release installers directly from the repository
+  after verifying the SHA-256 digest published by GitHub. Downloads are not
+  installed or executed automatically.
+- Bound total expanded ZIP scan size and report incomplete archive scans
+  instead of treating skipped content as clean.
+- Rebuild the Windows installer and Linux package from the 0.7.0 source.
+
 ## 0.6.0
 
 - Scan ZIP archives nested inside ZIP members, including the member path in

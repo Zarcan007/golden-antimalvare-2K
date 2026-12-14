@@ -12,7 +12,7 @@ antivirus product.
 Install the Debian package with:
 
 ```sh
-sudo apt install ./golden-antimalvare-2k_0.6.0_all.deb
+sudo apt install ./golden-antimalvare-2k_0.7.0_all.deb
 ```
 
 The package requires Python 3, Tkinter, and `watchdog`. To rebuild it from the
@@ -24,8 +24,20 @@ included source on Debian or Ubuntu, install `dpkg-dev` and run:
 
 Run the unit tests with `python3 -m unittest discover -s tests`.
 
-## Windows
+## Updates
 
-The repository includes a historical Windows installer, but its source and
-build configuration are not available here. It is not updated by the Linux
-0.6.0 release.
+The application checks the latest stable GitHub release at startup and when
+you select **Güncellemeleri denetle**. It downloads the Windows installer or
+Linux Debian package to your Downloads folder only after you confirm, and
+verifies its SHA-256 digest against GitHub's release metadata. Installers are
+never executed automatically.
+
+Release assets must be named `GoldenAntiMalvare2KSetup.exe` for Windows and
+`golden-antimalvare-2k_<version>_all.deb` for Linux. Upload the matching
+platform installers to a stable GitHub release; do not mark it as a
+prerelease.
+
+## Windows build
+
+The `Build Windows installer` GitHub Actions workflow builds the installer
+from source using PyInstaller and Inno Setup.

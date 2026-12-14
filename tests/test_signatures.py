@@ -1,3 +1,4 @@
+import hashlib
 import io
 import sys
 import types
@@ -82,16 +83,146 @@ class NestedArchiveTests(unittest.TestCase):
         self.assertEqual(result[4], "high")
         self.assertIn("inner.zip!eicar.txt", result[2])
 
-    def test_stops_at_configured_nested_archive_depth(self):
+    def test_detects_signatures_split_across_read_chunks(self):
+        with TemporaryDirectory() as directory:
+            sample = Path(directory) / "chunk-boundary.bin"
+            sample.write_bytes(b"A" * (1024 * 1024 - 10) + scanner.EICAR)
+            result = scanner.scan_file(sample)
+
+        self.assertEqual(result[4], "high")
+
+    def test_reports_incomplete_when_nested_archive_depth_is_exceeded(self):
         content = self.make_zip("eicar.txt", scanner.EICAR)
-        for index in range(scanner.MAX_ARCHIVE_DEPTH + 1):
+        for index in range(scanner.MAX_ARCHIVE_DEPTH + 2):
             content = self.make_zip(f"level-{index}.zip", content)
         with TemporaryDirectory() as directory:
             archive = Path(directory) / "outer.zip"
             archive.write_bytes(content)
             result = scanner.scan_file(archive)
 
-        self.assertEqual(result[4], "unknown")
+        self.assertEqual(result[4], "error")
+        self.assertEqual(result[3], "Scan incomplete")
+
+    def test_reports_incomplete_when_archive_size_budget_is_exceeded(self):
+        archive_bytes = self.make_zip("sample.txt", b"0123456789")
+        with TemporaryDirectory() as directory:
+            archive = Path(directory) / "limited.zip"
+            archive.write_bytes(archive_bytes)
+            with patch.object(scanner, "MAX_ARCHIVE_TOTAL_SIZE", 5):
+                result = scanner.scan_file(archive)
+
+        self.assertEqual(result[4], "error")
+        self.assertEqual(result[3], "Scan incomplete")
+
+
+class ReleaseUpdateTests(unittest.TestCase):
+    def make_release(self, name="GoldenAntiMalvare2KSetup.exe", **overrides):
+        asset = {
+            "name": name,
+            "browser_download_url": (
+                "https://github.com/Zarcan007/golden-antimalvare-2K/"
+                "releases/download/v0.7.0/" + name
+            ),
+            "digest": "sha256:" + "a" * 64,
+        }
+        release = {
+            "tag_name": "v0.7.0",
+            "draft": False,
+            "prerelease": False,
+            "assets": [asset],
+            "html_url": "https://github.com/Zarcan007/golden-antimalvare-2K/releases/tag/v0.7.0",
+        }
+        release.update(overrides)
+        return release
+
+    def test_selects_platform_asset_from_a_new_stable_release(self):
+        windows_update = scanner.parse_latest_release(
+            self.make_release(), current_version="0.6.0", platform="windows"
+        )
+        self.assertEqual(windows_update["version"], "0.7.0")
+        self.assertEqual(windows_update["name"], "GoldenAntiMalvare2KSetup.exe")
+        self.assertEqual(windows_update["sha256"], "a" * 64)
+
+        linux_release = self.make_release(
+            name="golden-antimalvare-2k_0.7.0_all.deb"
+        )
+        linux_update = scanner.parse_latest_release(
+            linux_release, current_version="0.6.0", platform="linux"
+        )
+        self.assertEqual(linux_update["name"], "golden-antimalvare-2k_0.7.0_all.deb")
+
+    def test_skips_current_draft_and_prerelease_versions(self):
+        self.assertIsNone(scanner.parse_latest_release(self.make_release(), "0.7.0", "windows"))
+        with self.assertRaisesRegex(ValueError, "not stable"):
+            scanner.parse_latest_release(self.make_release(prerelease=True), "0.6.0", "windows")
+        with self.assertRaisesRegex(ValueError, "not stable"):
+            scanner.parse_latest_release(self.make_release(draft=True), "0.6.0", "windows")
+
+    def test_rejects_missing_digest_and_untrusted_asset_url(self):
+        release = self.make_release()
+        release["assets"][0]["digest"] = None
+        with self.assertRaisesRegex(ValueError, "SHA-256"):
+            scanner.parse_latest_release(release, "0.6.0", "windows")
+
+        release = self.make_release()
+        release["assets"][0]["browser_download_url"] = "https://example.com/installer.exe"
+        with self.assertRaisesRegex(ValueError, "official GitHub"):
+            scanner.parse_latest_release(release, "0.6.0", "windows")
+
+    def test_downloads_only_when_github_digest_matches(self):
+        payload = b"verified installer"
+        asset = {
+            "name": "GoldenAntiMalvare2KSetup.exe",
+            "url": (
+                "https://github.com/Zarcan007/golden-antimalvare-2K/"
+                "releases/download/v0.7.0/GoldenAntiMalvare2KSetup.exe"
+            ),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        }
+
+        class Response(io.BytesIO):
+            headers = {"Content-Length": str(len(payload))}
+
+            def geturl(self):
+                return "https://objects.githubusercontent.com/release-assets/file"
+
+        with TemporaryDirectory() as directory:
+            with patch.object(scanner.urllib.request, "urlopen", side_effect=lambda *args, **kwargs: Response(payload)):
+                downloaded = scanner.download_release_asset(asset, directory)
+            self.assertEqual(downloaded.read_bytes(), payload)
+
+            asset["sha256"] = "0" * 64
+            with patch.object(scanner.urllib.request, "urlopen", side_effect=lambda *args, **kwargs: Response(payload)):
+                with self.assertRaisesRegex(ValueError, "does not match"):
+                    scanner.download_release_asset(asset, directory)
+            self.assertEqual(list(Path(directory).glob("*.part")), [])
+
+    def test_rejects_untrusted_redirect_and_asset_path(self):
+        payload = b"installer"
+        asset = {
+            "name": "GoldenAntiMalvare2KSetup.exe",
+            "url": (
+                "https://github.com/Zarcan007/golden-antimalvare-2K/"
+                "releases/download/v0.7.0/GoldenAntiMalvare2KSetup.exe"
+            ),
+            "sha256": hashlib.sha256(payload).hexdigest(),
+        }
+
+        class RedirectedResponse(io.BytesIO):
+            headers = {"Content-Length": str(len(payload))}
+
+            def geturl(self):
+                return "https://example.com/installer.exe"
+
+        with TemporaryDirectory() as directory:
+            with patch.object(scanner.urllib.request, "urlopen", return_value=RedirectedResponse(payload)):
+                with self.assertRaisesRegex(ValueError, "untrusted host"):
+                    scanner.download_release_asset(asset, directory)
+            self.assertEqual(list(Path(directory).iterdir()), [])
+
+            asset["name"] = "../installer.exe"
+            with self.assertRaisesRegex(ValueError, "filename"):
+                scanner.download_release_asset(asset, directory)
 
 
 if __name__ == "__main__":
