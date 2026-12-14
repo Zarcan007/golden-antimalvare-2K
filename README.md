@@ -40,4 +40,6 @@ prerelease.
 ## Windows build
 
 The `Build Windows installer` GitHub Actions workflow builds the installer
-from source using PyInstaller and Inno Setup.
+from source using PyInstaller and Inno Setup. The current installer and Debian
+package are stored at the repository root as
+`GoldenAntiMalvare2KSetup.exe` and `golden-antimalvare-2k_0.7.0_all.deb`.
