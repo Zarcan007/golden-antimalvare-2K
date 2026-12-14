@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.8.0
+
+- Add a native macOS app bundle distributed as a DMG.
+- Support checking and downloading macOS release updates from GitHub.
+- Store macOS settings and signatures in the standard Application Support
+  directory; closing the window keeps the app monitoring in the background,
+  and selecting Quit exits it cleanly.
+- Monitor Downloads folders in common Wine, Bottles, CrossOver, Whisky, and
+  Steam Proton prefixes on macOS and Linux; quick scans include these folders.
+- Rebuild the Linux Debian package with the compatibility-layer scanning
+  support; the Windows installer remains at v0.7.0.
+
 ## 0.7.0
 
 - Check GitHub's latest stable release automatically at startup or on demand.

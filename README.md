@@ -12,7 +12,7 @@ antivirus product.
 Install the Debian package with:
 
 ```sh
-sudo apt install ./golden-antimalvare-2k_0.7.0_all.deb
+sudo apt install ./golden-antimalvare-2k_0.8.0_all.deb
 ```
 
 The package requires Python 3, Tkinter, and `watchdog`. To rebuild it from the
@@ -27,19 +27,28 @@ Run the unit tests with `python3 -m unittest discover -s tests`.
 ## Updates
 
 The application checks the latest stable GitHub release at startup and when
-you select **Güncellemeleri denetle**. It downloads the Windows installer or
-Linux Debian package to your Downloads folder only after you confirm, and
-verifies its SHA-256 digest against GitHub's release metadata. Installers are
-never executed automatically.
+you select **Güncellemeleri denetle**. It downloads the Windows installer,
+Linux Debian package, or macOS DMG to your Downloads folder only after you
+confirm, and verifies its SHA-256 digest against GitHub's release metadata.
+Installers are never executed automatically.
 
-Release assets must be named `GoldenAntiMalvare2KSetup.exe` for Windows and
-`golden-antimalvare-2k_<version>_all.deb` for Linux. Upload the matching
-platform installers to a stable GitHub release; do not mark it as a
-prerelease.
+Release assets must be named `GoldenAntiMalvare2KSetup.exe` for Windows,
+`golden-antimalvare-2k_<version>_all.deb` for Linux, and
+`GoldenAntiMalvare2K-macOS.dmg` for macOS. Upload a matching platform
+installer to a stable GitHub release; do not mark it as a prerelease. If a
+release has no asset for the current platform, the app reports that no
+platform-specific update is available.
 
-## Windows build
+## Platform builds
 
-The `Build Windows installer` GitHub Actions workflow builds the installer
-from source using PyInstaller and Inno Setup. The current installer and Debian
-package are stored at the repository root as
-`GoldenAntiMalvare2KSetup.exe` and `golden-antimalvare-2k_0.7.0_all.deb`.
+The v0.8.0 Linux package and macOS app monitor Windows compatibility-layer
+download folders, including Wine, Bottles, CrossOver, Whisky, and Steam Proton
+prefixes. The Windows installer remains at v0.7.0.
+
+The `Build macOS app` GitHub Actions workflow creates the macOS DMG. Open the
+DMG and drag the app into Applications. The app is not signed or notarized, so
+macOS may require opening it via Finder's context menu the first time.
+
+On macOS, closing the window hides it while folder monitoring continues in the
+background. Click the app in the Dock to reopen its window; choose **Quit**
+from the app menu to stop monitoring and exit.

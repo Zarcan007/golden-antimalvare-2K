@@ -30,11 +30,20 @@ else:
     pystray = None
 
 APP = "Golden AntiMalvare 2K"
-APP_VERSION = "0.7.0"
+APP_VERSION = "0.8.0"
 GITHUB_REPOSITORY = "Zarcan007/golden-antimalvare-2K"
 GITHUB_API_URL = f"https://api.github.com/repos/{GITHUB_REPOSITORY}/releases/latest"
 GOLD, BG, PANEL, TEXT, MUTED, RED, GREEN = "#d7ad48", "#101113", "#191a1d", "#f0e8d2", "#aaa38f", "#ff6565", "#91d7a1"
-CONFIG = Path(os.environ.get("APPDATA", Path.home()) if os.name == "nt" else os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / ("GoldenAntiMalvare2K" if os.name == "nt" else "golden-antimalvare-2k")
+if os.name == "nt":
+    CONFIG_ROOT = Path(os.environ.get("APPDATA", Path.home()))
+    CONFIG_NAME = "GoldenAntiMalvare2K"
+elif sys.platform == "darwin":
+    CONFIG_ROOT = Path.home() / "Library" / "Application Support"
+    CONFIG_NAME = "GoldenAntiMalvare2K"
+else:
+    CONFIG_ROOT = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config"))
+    CONFIG_NAME = "golden-antimalvare-2k"
+CONFIG = CONFIG_ROOT / CONFIG_NAME
 DB_FILE = CONFIG / "signatures.json"
 QUARANTINE = CONFIG / "Quarantine"
 EICAR = b"X5O!P%@AP[4\\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*"
@@ -162,6 +171,8 @@ def parse_latest_release(payload, current_version=APP_VERSION, platform=None):
         expected_name = "GoldenAntiMalvare2KSetup.exe"
     elif platform.startswith("linux"):
         expected_name = f"golden-antimalvare-2k_{'.'.join(map(str, version))}_all.deb"
+    elif platform == "darwin":
+        expected_name = "GoldenAntiMalvare2K-macOS.dmg"
     else:
         raise ValueError(f"Updates are not supported on {platform}")
 
@@ -170,7 +181,11 @@ def parse_latest_release(payload, current_version=APP_VERSION, platform=None):
         raise ValueError("Latest release has no downloadable assets")
     asset = next((item for item in assets if isinstance(item, dict) and item.get("name") == expected_name), None)
     if asset is None:
-        raise ValueError(f"Latest release does not include {expected_name}")
+        return {
+            "version": ".".join(map(str, version)),
+            "asset_available": False,
+            "release_url": payload.get("html_url", ""),
+        }
     url = asset.get("browser_download_url")
     parsed_url = urllib.parse.urlparse(url or "")
     expected_path = f"/{GITHUB_REPOSITORY}/releases/download/"
@@ -289,6 +304,50 @@ def scan_file(path: Path, depth=0):
         return (path, "", str(e), "Could not read", "error")
 
 
+def compatibility_download_roots(home=None, env=None, platform=None):
+    home = Path(home) if home is not None else Path.home()
+    env = os.environ if env is None else env
+    platform = sys.platform if platform is None else platform
+    if platform != "darwin" and not platform.startswith("linux"):
+        return []
+
+    prefixes = set()
+    wineprefix = env.get("WINEPREFIX")
+    if wineprefix:
+        prefixes.add(Path(wineprefix).expanduser())
+    prefixes.add(home / ".wine")
+
+    bottle_patterns = [
+        home / ".local/share/bottles/bottles/*",
+        home / ".var/app/com.usebottles.bottles/data/bottles/bottles/*",
+        home / ".steam/steam/steamapps/compatdata/*/pfx",
+        home / ".steam/root/steamapps/compatdata/*/pfx",
+        home / ".local/share/Steam/steamapps/compatdata/*/pfx",
+    ]
+    if platform == "darwin":
+        bottle_patterns.extend([
+            home / "Library/Application Support/CrossOver/Bottles/*",
+            home / "Library/Application Support/Whisky/Bottles/*",
+            home / "Library/Containers/com.isaacmarovitz.Whisky/Bottles/*",
+            home / "Library/Application Support/Steam/steamapps/compatdata/*/pfx",
+        ])
+
+    for pattern in bottle_patterns:
+        prefixes.update(home.glob(str(pattern.relative_to(home))))
+
+    downloads = set()
+    for prefix in prefixes:
+        users = prefix / "drive_c" / "users"
+        try:
+            for user in users.iterdir():
+                candidate = user / "Downloads"
+                if user.is_dir() and candidate.is_dir():
+                    downloads.add(candidate)
+        except (FileNotFoundError, NotADirectoryError, PermissionError):
+            continue
+    return sorted(downloads)
+
+
 def walk_files(root: Path):
     if root.is_file():
         yield root
@@ -315,6 +374,10 @@ class App(tk.Tk):
         if os.name == "nt":
             self.protocol("WM_DELETE_WINDOW", self.hide_to_tray)
             self.bind("<Unmap>", self._on_minimize)
+        elif sys.platform == "darwin":
+            self.protocol("WM_DELETE_WINDOW", self.withdraw)
+            self.createcommand("tk::mac::ReopenApplication", self._reopen_after_close)
+            self.createcommand("tk::mac::Quit", self._exit_application)
         else:
             self.protocol("WM_DELETE_WINDOW", self.iconify)
         self.after(100, self._poll); self.start_monitor(); self.after(1500, self.check_for_updates)
@@ -365,7 +428,7 @@ class App(tk.Tk):
         scroll = ttk.Scrollbar(frame, orient="vertical", command=self.table.yview); self.table.configure(yscrollcommand=scroll.set)
         self.table.pack(side="left", fill="both", expand=True); scroll.pack(side="right", fill="y")
         foot = tk.Frame(self, bg="#17181a", padx=26, pady=9); foot.pack(fill="x", pady=(10, 0))
-        tk.Label(foot, text="Kendi imza motorumuz: SHA-256 ve dosya içi imza eşleşmeleri, birkaç açıklanabilir betik kuralı, ZIP içi tarama, klasör izleme ve karantina. Windows'ta küçült veya X'e bas: uygulama sistem tepsisine gider, görev çubuğundan kaybolur. Tepsi simgesine çift tıklayarak geri açabilirsin. 'Belirsiz' sonucu güvenli demek değildir.", fg=MUTED, bg="#17181a", font=("Segoe UI", 9), wraplength=1050, justify="left").pack(anchor="w")
+        tk.Label(foot, text="Kendi imza motorumuz: SHA-256 ve dosya içi imza eşleşmeleri, birkaç açıklanabilir betik kuralı, ZIP içi tarama, klasör izleme ve karantina. Linux/macOS'ta Wine, Bottles, CrossOver, Whisky ve Steam Proton indirme klasörleri de izlenir. macOS'ta pencereyi kapatmak uygulamayı arka planda bırakır; Dock'tan geri açabilir, uygulama menüsünden tamamen kapatabilirsin. 'Belirsiz' sonucu güvenli demek değildir.", fg=MUTED, bg="#17181a", font=("Segoe UI", 9), wraplength=1050, justify="left").pack(anchor="w")
 
     def _button(self, parent, text, fn, primary):
         return tk.Button(parent, text=text, command=fn, bg=GOLD if primary else "#272629", fg="#17140c" if primary else TEXT, activebackground="#f0cc70", activeforeground="#17140c", relief="flat", padx=13, pady=8, font=("Segoe UI", 9, "bold"), cursor="hand2")
@@ -382,6 +445,7 @@ class App(tk.Tk):
         if self.scanning: return
         if kind == "quick":
             targets = [Path.home() / p for p in ("Downloads", "Desktop", "Documents") if (Path.home() / p).exists()]
+            targets.extend(compatibility_download_roots())
             if not targets: targets = [Path.home()]
         elif os.name == "nt":
             targets = [Path(os.environ.get("SystemDrive", "C:") + "\\")]
@@ -411,6 +475,9 @@ class App(tk.Tk):
     def start_monitor(self):
         if self.observer and self.observer.is_alive(): return
         roots = [Path.home() / "Desktop", Path.home() / "Downloads", Path(tempfile.gettempdir())]
+        compatibility_roots = compatibility_download_roots()
+        roots.extend(compatibility_roots)
+        roots = list(dict.fromkeys(roots))
         app = self
         class Handler(FileSystemEventHandler):
             def on_created(self, event): self.send(event)
@@ -434,7 +501,9 @@ class App(tk.Tk):
             if root.is_dir():
                 try: self.observer.schedule(Handler(), str(root), recursive=True)
                 except OSError: pass
-        self.observer.start(); self.status.config(text="●  Masaüstü, İndirilenler ve geçici klasör izleniyor", fg=GREEN)
+        self.observer.start()
+        suffix = " + Wine/Proton indirmeleri" if compatibility_roots else ""
+        self.status.config(text=f"●  Masaüstü, İndirilenler ve geçici klasör izleniyor{suffix}", fg=GREEN)
 
     def toggle_monitor(self):
         if self.observer and self.observer.is_alive():
@@ -482,9 +551,15 @@ class App(tk.Tk):
     def _exit_application(self):
         if self.observer:
             self.observer.stop()
+            self.observer.join(timeout=2)
         if self.tray_icon:
             self.tray_icon.stop()
         self.destroy()
+
+    def _reopen_after_close(self):
+        self.deiconify()
+        self.lift()
+        self.focus_force()
 
     def check_for_updates(self):
         if self.update_checking or self.update_downloading:
@@ -529,8 +604,15 @@ class App(tk.Tk):
             if error:
                 self.update_info.config(text=f"Güncelleme denetlenemedi: {error}", fg=RED)
             elif update:
-                self.update_info.config(text=f"Yeni sürüm bulundu: v{update['version']}", fg=GREEN)
-                self.download_update_button.configure(state="normal")
+                if update.get("asset_available", True):
+                    self.update_info.config(text=f"Yeni sürüm bulundu: v{update['version']}", fg=GREEN)
+                    self.download_update_button.configure(state="normal")
+                else:
+                    self.update_info.config(
+                        text=f"v{update['version']} yayımlandı; bu platform için kurulum dosyası yok.",
+                        fg=MUTED,
+                    )
+                    self.download_update_button.configure(state="disabled")
             else:
                 self.update_info.config(text="Uygulama güncel.", fg=GREEN)
                 self.download_update_button.configure(state="disabled")

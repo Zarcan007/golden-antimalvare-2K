@@ -1,0 +1,45 @@
+name: Build macOS app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "golden_antimalvare.py"
+      - ".github/workflows/macos-app.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: python -m pip install --upgrade pyinstaller watchdog
+      - name: Build macOS application
+        run: >-
+          pyinstaller --noconfirm --clean --windowed
+          --name "Golden AntiMalvare 2K"
+          --osx-bundle-identifier com.goldenantimalvare.app
+          golden_antimalvare.py
+      - name: Package application as a DMG
+        run: |
+          mkdir -p dist/dmg
+          cp -R "dist/Golden AntiMalvare 2K.app" dist/dmg/
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create \
+            -volname "Golden AntiMalvare 2K" \
+            -srcfolder dist/dmg \
+            -ov \
+            -format UDZO \
+            dist/GoldenAntiMalvare2K-macOS.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GoldenAntiMalvare2K-macOS
+          path: dist/GoldenAntiMalvare2K-macOS.dmg
+          if-no-files-found: error

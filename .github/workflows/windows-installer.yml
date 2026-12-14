@@ -2,12 +2,6 @@ name: Build Windows installer
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - "golden_antimalvare.py"
-      - "windows-installer.iss"
-      - ".github/workflows/windows-installer.yml"
 
 permissions:
   contents: read

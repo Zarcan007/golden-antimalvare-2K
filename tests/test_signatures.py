@@ -115,6 +115,44 @@ class NestedArchiveTests(unittest.TestCase):
         self.assertEqual(result[3], "Scan incomplete")
 
 
+class CompatibilityDownloadTests(unittest.TestCase):
+    def test_discovers_wine_and_proton_download_directories(self):
+        with TemporaryDirectory() as directory:
+            home = Path(directory)
+            wine_prefix = home / "custom-wine"
+            wine_downloads = wine_prefix / "drive_c/users/alice/Downloads"
+            proton_prefix = home / ".steam/steam/steamapps/compatdata/123/pfx"
+            proton_downloads = proton_prefix / "drive_c/users/player/Downloads"
+            wine_downloads.mkdir(parents=True)
+            proton_downloads.mkdir(parents=True)
+
+            roots = scanner.compatibility_download_roots(
+                home=home,
+                env={"WINEPREFIX": str(wine_prefix)},
+                platform="linux",
+            )
+
+        self.assertEqual(set(roots), {wine_downloads, proton_downloads})
+
+    def test_discovers_crossover_bottle_downloads_on_macos(self):
+        with TemporaryDirectory() as directory:
+            home = Path(directory)
+            downloads = (
+                home / "Library/Application Support/CrossOver/Bottles/Office/"
+                "drive_c/users/alice/Downloads"
+            )
+            downloads.mkdir(parents=True)
+            roots = scanner.compatibility_download_roots(home=home, env={}, platform="darwin")
+
+        self.assertEqual(roots, [downloads])
+
+    def test_does_not_add_compatibility_roots_on_windows(self):
+        self.assertEqual(
+            scanner.compatibility_download_roots(home="/tmp/empty", env={}, platform="win32"),
+            [],
+        )
+
+
 class ReleaseUpdateTests(unittest.TestCase):
     def make_release(self, name="GoldenAntiMalvare2KSetup.exe", **overrides):
         asset = {
@@ -151,12 +189,29 @@ class ReleaseUpdateTests(unittest.TestCase):
         )
         self.assertEqual(linux_update["name"], "golden-antimalvare-2k_0.7.0_all.deb")
 
+        macos_release = self.make_release(
+            name="GoldenAntiMalvare2K-macOS.dmg", tag_name="v0.8.0"
+        )
+        macos_update = scanner.parse_latest_release(
+            macos_release, current_version="0.7.0", platform="darwin"
+        )
+        self.assertEqual(macos_update["name"], "GoldenAntiMalvare2K-macOS.dmg")
+        self.assertEqual(macos_update["version"], "0.8.0")
+
     def test_skips_current_draft_and_prerelease_versions(self):
         self.assertIsNone(scanner.parse_latest_release(self.make_release(), "0.7.0", "windows"))
         with self.assertRaisesRegex(ValueError, "not stable"):
             scanner.parse_latest_release(self.make_release(prerelease=True), "0.6.0", "windows")
         with self.assertRaisesRegex(ValueError, "not stable"):
             scanner.parse_latest_release(self.make_release(draft=True), "0.6.0", "windows")
+
+    def test_handles_release_without_an_asset_for_this_platform(self):
+        release = self.make_release(
+            name="GoldenAntiMalvare2K-macOS.dmg", tag_name="v0.8.0"
+        )
+        update = scanner.parse_latest_release(release, "0.7.0", "windows")
+        self.assertEqual(update["version"], "0.8.0")
+        self.assertFalse(update["asset_available"])
 
     def test_rejects_missing_digest_and_untrusted_asset_url(self):
         release = self.make_release()
